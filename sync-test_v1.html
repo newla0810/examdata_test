@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>성적자료 통신 시험</title>
+<style>
+:root{--bg:#f7f8fb;--paper:#fff;--ink:#37445d;--muted:#63718a;--line:#e3e8f1;--accent:#16756b;--bad:#b3372f;--good:#16756b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;font-size:15px;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:22px;margin:0 0 6px}
+h1 small{font-size:13px;font-weight:500;color:var(--muted);margin-left:6px}
+h2{font-size:16px;margin:0 0 10px}
+.lead{margin:0 0 4px;color:var(--muted)}
+#env{margin:0 0 22px;font-size:13px;color:var(--muted)}
+section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:10px}
+input[type=text],input[type=password]{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d6deeb;border-radius:7px;font:inherit;color:inherit;background:#fff}
+input[type=file]{font:inherit;font-size:13px;max-width:100%}
+.inline{display:flex;align-items:center;gap:8px;font-weight:500;margin:0}
+.inline input{margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-size:14px;padding:8px 14px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.sub{background:#fff;color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.help{font-size:13px;color:var(--muted);margin:8px 0 0}
+#status{min-height:22px;margin:0 0 14px;font-size:14px;font-weight:600}
+#status.bad{color:var(--bad)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+td:last-child{white-space:normal;min-width:200px}
+th{color:var(--muted);font-weight:600}
+td.ok{color:var(--good);font-weight:600}
+td.fail{color:var(--bad);font-weight:600}
+.empty{color:var(--muted);font-size:13px;margin:0}
+@media(max-width:520px){main{padding:22px 14px 40px}section{padding:15px}}
+</style>
+</head>
+<body>
+<main>
+<h1>성적자료 통신 시험<small>v1</small></h1>
+<p class="lead">관리 프로그램과 구글 드라이브 사이에 받기·올리기가 되는지 확인하는 페이지입니다. 이 파일에는 주소·키·성적이 들어 있지 않습니다.</p>
+<p id="env"></p>
+
+<section>
+<h2>1. 웹 앱 주소와 키</h2>
+<label>웹 앱 주소(…/exec로 끝나는 주소)
+<input type="text" id="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/…/exec"></label>
+<label>키
+<input type="password" id="key" autocomplete="off" spellcheck="false"></label>
+<div class="row">
+<label class="inline"><input type="checkbox" id="showKey"> 키 보이기</label>
+<label class="inline"><input type="checkbox" id="remember"> 이 PC의 이 브라우저에 저장</label>
+</div>
+</section>
+
+<section>
+<h2>2. 연결 확인</h2>
+<div class="row"><button type="button" id="btnCheck">연결 확인</button></div>
+<p class="help">웹 앱이 응답하는지, 키가 맞는지 확인합니다.</p>
+</section>
+
+<section>
+<h2>3. 올리기</h2>
+<div class="row">
+<button type="button" class="sub" data-mb="1">시험용 1MB</button>
+<button type="button" class="sub" data-mb="5">시험용 5MB</button>
+<button type="button" class="sub" data-mb="20">시험용 20MB</button>
+</div>
+<p class="help">가짜 자료를 만들어 올립니다. 작은 것부터 차례로 눌러 보세요.</p>
+<div class="row" style="margin-top:14px">
+<input type="file" id="file" accept=".json,application/json">
+<button type="button" id="btnFile" disabled>이 파일 올리기</button>
+</div>
+<p class="help">실제 관리 자료(JSON)로 크기와 속도를 볼 때 씁니다. 올린 파일은 드라이브의 ‘성적자료_통신시험’ 폴더에 남으니 시험 뒤에 지우세요.</p>
+</section>
+
+<section>
+<h2>4. 받기</h2>
+<div class="row"><button type="button" id="btnDown">방금 올린 자료 받기</button></div>
+<p class="help">드라이브에서 다시 받아, 올린 것과 한 글자도 다르지 않은지 대조합니다.</p>
+</section>
+
+<section>
+<h2>5. 결과</h2>
+<p id="status" role="status" aria-live="polite"></p>
+<div class="scroll"><table id="result" hidden>
+<thead><tr><th>시각</th><th>항목</th><th>결과</th><th>크기</th><th>걸린 시간</th><th>비고</th></tr></thead>
+<tbody></tbody>
+</table></div>
+<p class="empty" id="empty">아직 결과가 없습니다.</p>
+<div class="row" style="margin-top:14px">
+<button type="button" class="sub" id="btnCopy" disabled>결과 복사</button>
+<button type="button" class="sub" id="btnClear" disabled>결과 지우기</button>
+</div>
+<p class="help">결과 복사를 눌러 그대로 붙여 넣어 보내 주세요. 주소와 키는 복사되지 않습니다.</p>
+</section>
+</main>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const STORE = 'syncTest.v1';
+const encoder = new TextEncoder();
+const rows = [];
+let base = '';      // 응답이 확인된 주소
+let last = null;    // 마지막으로 올린 자료 {id, hash, bytes}
+let busy = false;
+
+/* ---------- 표시 ---------- */
+const fmtBytes = n => n >= 1048576 ? (n / 1048576).toFixed(2) + 'MB' : n >= 1024 ? (n / 1024).toFixed(1) + 'KB' : n + 'B';
+const fmtMs = ms => ms >= 1000 ? (ms / 1000).toFixed(2) + '초' : Math.round(ms) + 'ms';
+const now = () => { const d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':'); };
+
+function status(text, bad = false) { $('status').textContent = text; $('status').classList.toggle('bad', bad); }
+
+function record(item, ok, bytes, ms, note) {
+  rows.push({time: now(), item, ok, size: bytes == null ? '-' : fmtBytes(bytes), took: ms == null ? '-' : fmtMs(ms), note: note || ''});
+  const body = $('result').tBodies[0], tr = document.createElement('tr'), r = rows.at(-1);
+  for (const [text, cls] of [[r.time], [r.item], [ok ? '성공' : '실패', ok ? 'ok' : 'fail'], [r.size], [r.took], [r.note]]) {
+    const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.append(td);
+  }
+  body.append(tr);
+  $('result').hidden = false; $('empty').hidden = true; $('btnCopy').disabled = false; $('btnClear').disabled = false;
+}
+
+function setBusy(on) {
+  busy = on;
+  for (const b of document.querySelectorAll('button')) if (!['btnCopy', 'btnClear'].includes(b.id)) b.disabled = on;
+  if (!on) $('btnFile').disabled = !$('file').files.length;
+}
+
+/* ---------- 주소·키 ---------- */
+function loadSaved() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (s) { $('url').value = s.url || ''; $('key').value = s.key || ''; $('remember').checked = true; }
+  } catch { /* 저장소를 못 쓰는 환경에서는 그냥 빈칸으로 시작합니다. */ }
+}
+function saveInputs() {
+  try {
+    if ($('remember').checked) localStorage.setItem(STORE, JSON.stringify({url: $('url').value.trim(), key: $('key').value.trim()}));
+    else localStorage.removeItem(STORE);
+  } catch { /* 저장하지 못해도 시험에는 지장이 없습니다. */ }
+}
+// 학교 계정으로 배포하면 주소에 /a/macros/도메인/ 이 붙는 경우가 있어, 두 꼴을 모두 시도합니다.
+function candidates() {
+  const url = $('url').value.trim();
+  if (!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(url)) {
+    throw new Error('웹 앱 주소를 확인하세요. https://script.google.com/ 으로 시작하고 /exec 로 끝나야 합니다.');
+  }
+  const plain = url.replace(/\/a\/macros\/[^/]+\/s\//, '/macros/s/');
+  return plain === url ? [url] : [url, plain];
+}
+const shape = url => url.includes('/a/macros/') ? '학교 도메인이 들어간 주소' : '기본 주소';
+
+/* ---------- 통신 ---------- */
+async function send(url, options, timeout) {
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), timeout), t0 = performance.now();
+  try {
+    const res = await fetch(url, {...options, redirect: 'follow', signal: ctrl.signal});
+    const text = await res.text(), ms = performance.now() - t0;
+    let data;
+    try { data = JSON.parse(text); }
+    catch { throw new Error('웹 앱이 자료 대신 다른 화면을 돌려보냈습니다(응답 ' + res.status + '). 배포의 액세스 권한이 ‘모든 사용자’인지 확인하세요.'); }
+    return {data, ms, received: encoder.encode(text).length};
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('시간 초과(' + timeout / 1000 + '초 안에 응답 없음)');
+    if (e instanceof TypeError) throw new Error('연결하지 못했습니다. 주소가 틀렸거나 브라우저·학교망에서 요청이 막혔습니다. (' + e.message + ')');
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+async function call(action, extra = {}, timeout = 240000) {
+  if (!base) throw new Error('먼저 연결 확인을 하세요.');
+  const key = $('key').value.trim();
+  if (!key) throw new Error('키를 입력하세요.');
+  const body = JSON.stringify({action, key, ...extra});
+  const r = await send(base, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body}, timeout);
+  if (!r.data.ok) throw new Error(r.data.error || '웹 앱이 요청을 받아들이지 않았습니다.');
+  return r;
+}
+
+/* ---------- 대조용 지문 ---------- */
+async function fingerprint(text) {
+  const bytes = encoder.encode(text);
+  if (window.crypto?.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', bytes);
+    return {hash: Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join(''), bytes: bytes.length, strong: true};
+  }
+  let h = 0x811c9dc5;
+  for (let i = 0; i < bytes.length; i++) { h ^= bytes[i]; h = Math.imul(h, 0x01000193) >>> 0; }
+  return {hash: 'simple-' + h.toString(16), bytes: bytes.length, strong: false};
+}
+async function gzipSize(text) {
+  if (!('CompressionStream' in window)) return null;
+  try { return (await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()).byteLength; }
+  catch { return null; }
+}
+function makeData(mb) {
+  const target = mb * 1048576, parts = ['{"시험용자료":true,"만든시각":"' + new Date().toISOString() + '","줄":['];
+  let size = encoder.encode(parts[0]).length, i = 0;
+  while (size < target) {
+    const row = (i ? ',' : '') + '{"번호":"T-' + String(i).padStart(6, '0') + '","구분":"시험용","값":[' +
+      Array.from({length: 12}, (_, k) => (i * 7 + k * 13) % 101).join(',') + '],"메모":"통신 시험용 가짜 자료"}';
+    parts.push(row); size += encoder.encode(row).length; i++;
+  }
+  parts.push(']}');
+  return parts.join('');
+}
+
+/* ---------- 단계별 동작 ---------- */
+async function run(label, job) {
+  if (busy) return;
+  setBusy(true); saveInputs(); status(label + ' 중…');
+  try { await job(); status(label + ' 완료'); }
+  catch (e) { record(label, false, null, null, e.message); status(label + ' 실패: ' + e.message, true); }
+  finally { setBusy(false); }
+}
+
+async function checkConnection() {
+  base = '';
+  const list = candidates(), errors = [];
+  for (const url of list) {
+    try {
+      const r = await send(url, {method: 'GET'}, 30000);
+      if (!r.data.ok) throw new Error(r.data.error || '웹 앱 응답이 올바르지 않습니다.');
+      base = url;
+      record('웹 앱 응답', true, null, r.ms, shape(url) + (list.length > 1 ? '로 연결됨' : ''));
+      break;
+    } catch (e) { errors.push(shape(url) + ': ' + e.message); }
+  }
+  if (!base) throw new Error(errors.join(' / '));
+  const r = await call('check', {}, 30000);
+  record('키 확인', true, null, r.ms, '보관 폴더: ' + r.data.folder + ' · 웹 앱 처리 ' + fmtMs(r.data.serverMs));
+}
+
+async function upload(label, text, withGzip) {
+  const fp = await fingerprint(text);
+  const zipped = withGzip ? await gzipSize(text) : null;
+  const r = await call('upload', {content: text});
+  const same = fp.strong ? r.data.hash === fp.hash : r.data.bytes === fp.bytes;
+  if (!same) throw new Error('드라이브에 저장된 내용이 보낸 것과 다릅니다.');
+  last = {id: r.data.id, hash: fp.hash, bytes: fp.bytes};
+  record(label, true, fp.bytes, r.ms, '웹 앱 처리 ' + fmtMs(r.data.serverMs) + ' · 저장 내용 일치' + (zipped ? ' · 압축하면 ' + fmtBytes(zipped) : ''));
+}
+
+async function download() {
+  const r = await call('download', last ? {id: last.id} : {});
+  const fp = await fingerprint(r.data.content);
+  let note = '웹 앱 처리 ' + fmtMs(r.data.serverMs);
+  if (last) {
+    if (fp.hash !== last.hash) throw new Error('받은 내용이 올린 것과 다릅니다.');
+    note += ' · 올린 것과 일치';
+  } else note += ' · 이 화면에서 올린 자료가 없어 대조는 생략';
+  record('받기', true, fp.bytes, r.ms, note);
+}
+
+/* ---------- 연결 ---------- */
+$('btnCheck').addEventListener('click', () => run('연결 확인', checkConnection));
+for (const b of document.querySelectorAll('[data-mb]')) {
+  b.addEventListener('click', () => run('시험용 ' + b.dataset.mb + 'MB 올리기', () => upload('시험용 ' + b.dataset.mb + 'MB 올리기', makeData(Number(b.dataset.mb)), false)));
+}
+$('file').addEventListener('change', () => { $('btnFile').disabled = busy || !$('file').files.length; });
+$('btnFile').addEventListener('click', () => run('파일 올리기', async () => {
+  const f = $('file').files[0];
+  if (!f) throw new Error('파일을 먼저 고르세요.');
+  await upload('파일 올리기', await f.text(), true);
+}));
+$('btnDown').addEventListener('click', () => run('받기', download));
+$('showKey').addEventListener('change', () => { $('key').type = $('showKey').checked ? 'text' : 'password'; });
+$('remember').addEventListener('change', saveInputs);
+$('url').addEventListener('change', () => { base = ''; });
+$('btnClear').addEventListener('click', () => {
+  rows.length = 0; $('result').tBodies[0].replaceChildren(); $('result').hidden = true; $('empty').hidden = false;
+  $('btnCopy').disabled = true; $('btnClear').disabled = true; status('');
+});
+$('btnCopy').addEventListener('click', async () => {
+  const text = ['[통신 시험 결과 v1]', $('env').textContent, '주소 꼴: ' + (base ? shape(base) : '확인 전'),
+    ...rows.map(r => [r.time, r.item, r.ok ? '성공' : '실패', r.size, r.took, r.note].join(' | '))].join('\n');
+  try { await navigator.clipboard.writeText(text); status('결과를 복사했습니다.'); }
+  catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select();
+    const done = document.execCommand('copy'); ta.remove();
+    status(done ? '결과를 복사했습니다.' : '복사하지 못했습니다. 표를 직접 끌어서 복사하세요.', !done);
+  }
+});
+
+const where = location.protocol === 'file:' ? 'PC에 저장한 파일' : location.origin;
+$('env').textContent = '여는 곳: ' + where + ' · 브라우저: ' + (['Edg', 'Whale', 'Firefox', 'Chrome', 'Safari'].map(n => navigator.userAgent.match(new RegExp(n + '\\/[\\d.]+'))?.[0]).find(Boolean) || '확인 불가');
+loadSaved();
+})();
+</script>
+</body>
+</html>
